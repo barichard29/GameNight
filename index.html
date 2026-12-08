@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tabletop Group Tracker — Board Game Plays & Top 50</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            tabletop: {
+              dark: '#1E293B',      // Rich slate/charcoal header
+              darker: '#0F172A',
+              cream: '#FAF8F5',     // Warm tabletop off-white background
+              card: '#FFFFFF',
+              sand: '#F3EFEA',      // Tactile warm surface
+              border: '#E6DFD5',
+              emerald: '#059669',   // Winner accent
+              amber: '#D97706',     // Gold/Rankings accent
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar hiding for sleek mobile feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Smooth tap highlight removal */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #E7E2DA;
+    }
+    /* Safe area padding for modern mobile devices */
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+  </style>
+</head>
+<body class="antialiased text-slate-800 flex justify-center min-h-screen">
+
+  <!-- Mobile App Shell Container (Centered on desktop with device shadow, full-width on mobile) -->
+  <div id="app-shell" class="w-full max-w-[440px] bg-tabletop-cream min-h-screen sm:min-h-[840px] sm:my-4 sm:rounded-[34px] sm:shadow-2xl sm:border sm:border-stone-300/80 flex flex-col relative overflow-hidden">
+
+    <!-- Top App Header -->
+    <header class="bg-tabletop-dark text-white px-5 pt-5 pb-4 sticky top-0 z-30 shadow-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-inner text-slate-900 text-lg">
+            <i class="fa-solid fa-dice-d20"></i>
+          </div>
+          <div>
+            <h1 class="font-display font-extrabold text-lg tracking-tight leading-tight">Tabletop Tracker</h1>
+            <p class="text-[11px] text-slate-300 font-medium flex items-center gap-1.5">
+              <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+              <span id="header-sync-label">Local Demo Mode</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Sync / Status Pill -->
+        <button id="header-quick-sync-btn" onclick="handleQuickSync()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-xs font-semibold text-amber-300 border border-slate-700 flex items-center gap-1.5" title="Sync with Google Sheets">
+          <i id="header-sync-icon" class="fa-solid fa-rotate"></i>
+          <span>Sync</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-28 px-4 pt-4 space-y-4">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: LOG PLAY (SCORE & SESSION RECORDER)                -->
+      <!-- ========================================================= -->
+      <section id="tab-log" class="space-y-4">
+        <!-- Session Info Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-clipboard-check text-emerald-600"></i>
+              Record Game Session
+            </h2>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">New Play</span>
+          </div>
+
+          <!-- Date & Win Condition Row -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="play-date" class="block text-xs font-semibold text-slate-600 mb-1">Date Played</label>
+              <input type="date" id="play-date" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Scoring Rule</label>
+              <button type="button" id="toggle-lowest-wins" onclick="toggleLowestWins()" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-xs font-bold text-slate-700 flex items-center justify-between hover:bg-stone-200/70 transition">
+                <span id="scoring-rule-text" class="flex items-center gap-1.5">
+                  <i class="fa-solid fa-arrow-trend-up text-emerald-600"></i> Highest Wins
+                </span>
+                <i class="fa-solid fa-repeat text-slate-400"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Game Selector with Datalist Autocomplete -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="play-game-input" class="block text-xs font-semibold text-slate-600">Board Game</label>
+              <span id="game-rank-pill" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Consensus #1</span>
+            </div>
+            <div class="relative">
+              <input
+                type="text"
+                id="play-game-input"
+                list="top50-datalist"
+                placeholder="Select from Group Top 50 or type custom game..."
+                oninput="onGameInputChange()"
+                class="w-full pl-9 pr-8 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <i class="fa-solid fa-chess-knight absolute left-3 top-3.5 text-slate-400 text-sm"></i>
+              <button type="button" onclick="clearGameInput()" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 p-1" title="Clear game">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+              <datalist id="top50-datalist"></datalist>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Player Scoreboard Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-users text-amber-600"></i>
+                Player Scores
+              </h3>
+              <p class="text-[11px] text-slate-500">Winner & ranks calculate automatically</p>
+            </div>
+            <button type="button" onclick="addPlayerRow()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Add Player
+            </button>
+          </div>
+
+          <!-- Quick Add Known Group Members Pills -->
+          <div id="quick-player-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Player Rows Container -->
+          <div id="player-rows-container" class="space-y-2.5">
+            <!-- Dynamic player input rows rendered here -->
+          </div>
+        </div>
+
+        <!-- Session Notes & Save CTA -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-3">
+          <div>
+            <label for="play-notes" class="block text-xs font-semibold text-slate-600 mb-1">Session Notes <span class="text-slate-400 font-normal">(Optional)</span></label>
+            <textarea id="play-notes" rows="2" placeholder="Expansions used, epic comebacks, close tie-breakers..." class="w-full px-3 py-2 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"></textarea>
+          </div>
+
+          <button type="button" id="save-play-btn" onclick="saveGamePlay()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 active:scale-[0.99] text-white font-display font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-trophy text-amber-300"></i>
+            <span>Save Game Play & Sync</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: TOP 50 GAMES (CONSENSUS & INDIVIDUAL MEMBER LISTS) -->
+      <!-- ========================================================= -->
+      <section id="tab-top50" class="hidden space-y-3.5">
+        <!-- Member Selector Pill Bar -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-tabletop-border space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-layer-group text-amber-500"></i>
+              Top 50 Lists & Comparison
+            </span>
+            <button type="button" onclick="openAddMemberModal()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-[11px] font-bold transition flex items-center gap-1">
+              <i class="fa-solid fa-user-plus text-[10px] text-amber-400"></i> Member
+            </button>
+          </div>
+
+          <!-- Horizontal Scrollable View Switcher Pills -->
+          <div id="top50-member-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- Populated dynamically: Group Consensus + Each Member -->
+          </div>
+        </div>
+
+        <!-- Dynamic Header Card (Switches between Consensus & Member Mode) -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="top50-view-title" class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-handshake text-emerald-600"></i>
+                Group Consensus Top 50
+              </h2>
+              <p id="top50-view-subtitle" class="text-[11px] text-slate-500 mt-0.5">Aggregated Borda points across all member lists</p>
+            </div>
+            <div id="top50-header-actions" class="shrink-0">
+              <!-- Contextual action button injected here -->
+            </div>
+          </div>
+
+          <!-- Consensus Quick Filter Pills (Visible only in Consensus View) -->
+          <div id="consensus-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setConsensusFilter('ALL')" id="cfilter-ALL" class="cfilter-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold transition shrink-0">
+              All Ranked
+            </button>
+            <button type="button" onclick="setConsensusFilter('UNANIMOUS')" id="cfilter-UNANIMOUS" class="cfilter-btn px-2.5 py-1 rounded-lg bg-tabletop-sand text-slate-700 hover:bg-emerald-50 text-[11px] font-semibold transition shrink-0 flex items-center gap-1">
+              <i class="fa-solid fa-circle-check text-emerald-600"></i> Unanimous
+            </button>
+            <button type="button" onclick="setConsensusFilter('CONTROVERSIAL')" id="cfilter-CONTROVERSIAL" class="cfilter-btn px-2.5 py-1 rounded-lg bg-tabletop-sand text-slate-700 hover:bg-amber-50 text-[11px] font-semibold transition shrink-0 flex items-center gap-1">
+              <i class="fa-solid fa-bolt text-amber-600"></i> Split / Hot Takes
+            </button>
+          </div>
+
+          <!-- Search & Category Filter -->
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input type="text" id="top50-search" oninput="renderTop50View()" placeholder="Search games..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-tabletop-sand border border-tabletop-border text-xs font-medium focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-400 text-xs"></i>
+            </div>
+            <select id="top50-category-filter" onchange="renderTop50View()" class="px-2.5 py-2 rounded-xl bg-tabletop-sand border border-tabletop-border text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="ALL">All Tags</option>
+              <option value="Strategy">Strategy</option>
+              <option value="Euro">Euro</option>
+              <option value="Party">Party</option>
+              <option value="Co-op">Co-op</option>
+              <option value="Card Game">Card Game</option>
+              <option value="Deckbuilder">Deckbuilder</option>
+              <option value="Family">Family</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Top 50 List Container -->
+        <div id="top50-list-container" class="space-y-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: HISTORY & LEADERBOARD                              -->
+      <!-- ========================================================= -->
+      <section id="tab-history" class="hidden space-y-4">
+        <!-- Group Leaderboard Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-medal text-amber-500"></i>
+              Group Leaderboard
+            </h2>
+            <span id="total-sessions-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 Sessions</span>
+          </div>
+
+          <!-- Podium / Stats Table -->
+          <div id="leaderboard-container" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Taste Match / Compatibility Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-sm text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-heart-pulse text-rose-500"></i>
+              Top 50 Taste Compatibility
+            </h3>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">List Overlap</span>
+          </div>
+          <div id="taste-match-container" class="space-y-2">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- Recent Plays Feed -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-clock-rotate-left text-slate-500"></i>
+              Recent Game Nights
+            </h3>
+            <div class="flex gap-1.5">
+              <select id="history-filter-player" onchange="renderHistoryFeed()" class="px-2 py-1 rounded-lg bg-white border border-tabletop-border text-[11px] font-semibold text-slate-700">
+                <option value="ALL">All Players</option>
+              </select>
+              <select id="history-filter-game" onchange="renderHistoryFeed()" class="px-2 py-1 rounded-lg bg-white border border-tabletop-border text-[11px] font-semibold text-slate-700 max-w-[120px]">
+                <option value="ALL">All Games</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="history-feed-container" class="space-y-3">
+            <!-- Session cards rendered dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: GOOGLE SHEETS DATABASE SETUP & SYNC                -->
+      <!-- ========================================================= -->
+      <section id="tab-sync" class="hidden space-y-4">
+        <!-- Connection Mode & Web App URL Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-tabletop-border space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-table text-emerald-600"></i>
+              Google Sheets Backend
+            </h2>
+            <span id="sync-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo Mode</span>
+          </div>
+
+          <!-- Demo / Local Mode Toggle -->
+          <div class="flex items-center justify-between p-3 rounded-xl bg-tabletop-sand border border-tabletop-border">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Demo / Local Sandbox Mode</p>
+              <p class="text-[11px] text-slate-500">Works offline with sample group data</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="demo-mode-toggle" class="sr-only peer" onchange="toggleDemoMode()" checked />
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
+
+          <!-- Apps Script Web App URL Input -->
+          <div>
+            <label for="sheets-webapp-url" class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+            <input
+              type="url"
+              id="sheets-webapp-url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <div class="flex gap-2 mt-2">
+              <button type="button" onclick="saveSheetUrl()" class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                Save & Connect URL
+              </button>
+              <button type="button" onclick="resetDemoData()" class="py-2 px-3 rounded-xl bg-stone-200 hover:bg-stone-300 text-slate-700 text-xs font-semibold transition" title="Restore sample tabletop data">
+                Reset Sample Data
+              </button>
+            </div>
+          </div>
+
+          <!-- 2-Way Sync Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" id="pull-sheet-btn" onclick="pullFromGoogleSheet()" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+              <i class="fa-solid fa-cloud-arrow-down"></i>
+              <span>Pull from Sheet</span>
+            </button>
+            <button type="button" id="push-sheet-btn" onclick="pushAllToGoogleSheet()" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Push All to Sheet</span>
+            </button>
+          </div>
+
+          <!-- Shareable Auto-Configured Group Link Button -->
+          <button type="button" onclick="copyShareableGroupLink()" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold flex items-center justify-center gap-2 transition shadow-xs">
+            <i class="fa-solid fa-share-nodes text-amber-400"></i>
+            <span>Copy Shareable Group Link</span>
+          </button>
+
+          <p id="last-synced-timestamp" class="text-[11px] text-center text-slate-400 font-medium">Last synced: Not yet synced with cloud</p>
+        </div>
+
+        <!-- Collapsible 1-Minute Google Apps Script Bridge Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-tabletop-border overflow-hidden">
+          <button type="button" onclick="toggleScriptAccordion()" class="w-full p-4 flex items-center justify-between text-left bg-slate-900 text-white">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs font-bold">
+                <i class="fa-solid fa-bolt"></i>
+              </span>
+              <div>
+                <h3 class="font-display font-bold text-sm">1-Minute Google Apps Script Bridge</h3>
+                <p class="text-[11px] text-slate-300">Turn any Google Sheet into your live database</p>
+              </div>
+            </div>
+            <i id="script-accordion-chevron" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform"></i>
+          </button>
+
+          <div id="script-accordion-body" class="p-4 space-y-3 text-xs text-slate-600">
+            <ol class="list-decimal list-inside space-y-1.5 text-[11px] leading-relaxed text-slate-700">
+              <li>Create a Google Sheet named <strong>Game Group Tracker DB</strong>.</li>
+              <li>Open <strong>Extensions → Apps Script</strong> and paste the code below.</li>
+              <li>Click <strong>Deploy → New deployment → Web app</strong>.</li>
+              <li>Set <em>Execute as</em>: <strong>Me</strong>, and <em>Who has access</em>: <strong>Anyone</strong>.</li>
+              <li>Copy the generated <strong>Web App URL</strong> and paste it above!</li>
+            </ol>
+
+            <div class="relative">
+              <div class="flex items-center justify-between bg-slate-800 text-slate-200 px-3 py-2 rounded-t-xl border-b border-slate-700">
+                <span class="font-mono text-[11px] font-semibold">Code.gs (Plays, MemberTop50, Members)</span>
+                <button type="button" onclick="copyAppsScriptCode()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 transition active:scale-95">
+                  <i class="fa-regular fa-copy"></i> Copy Apps Script Code
+                </button>
+              </div>
+              <pre id="apps-script-code-block" class="bg-slate-900 text-emerald-300 p-3 rounded-b-xl text-[10px] font-mono overflow-x-auto max-h-60 leading-relaxed select-all">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const playsSheet = getOrCreateSheet(ss, 'Plays', [
+    'PlayID', 'Date', 'Game', 'ScoringMode', 'Winner', 'PlayersJSON'
+  ]);
+  const top50Sheet = getOrCreateSheet(ss, 'MemberTop50', [
+    'Member', 'Rank', 'Game', 'Category', 'PersonalRating', 'Notes'
+  ]);
+  const membersSheet = getOrCreateSheet(ss, 'Members', [
+    'MemberName', 'JoinedDate'
+  ]);
+
+  const plays = sheetToObjects(playsSheet);
+  const memberTop50 = sheetToObjects(top50Sheet);
+  const members = sheetToObjects(membersSheet);
+
+  return ContentService
+    .createTextOutput(JSON.stringify({
+      status: 'ok',
+      plays: plays,
+      memberTop50: memberTop50,
+      members: members
+    }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const payload = JSON.parse(e.postData.contents);
+
+  const playsSheet = getOrCreateSheet(ss, 'Plays', [
+    'PlayID', 'Date', 'Game', 'ScoringMode', 'Winner', 'PlayersJSON'
+  ]);
+  const top50Sheet = getOrCreateSheet(ss, 'MemberTop50', [
+    'Member', 'Rank', 'Game', 'Category', 'PersonalRating', 'Notes'
+  ]);
+  const membersSheet = getOrCreateSheet(ss, 'Members', [
+    'MemberName', 'JoinedDate'
+  ]);
+
+  if (payload.action === 'appendPlay' && payload.session) {
+    const s = payload.session;
+    playsSheet.appendRow([
+      s.PlayID, s.Date, s.Game, s.ScoringMode, s.Winner, s.PlayersJSON
+    ]);
+  } else if (payload.action === 'syncAll') {
+    if (Array.isArray(payload.plays)) {
+      overwriteSheet(playsSheet, ['PlayID', 'Date', 'Game', 'ScoringMode', 'Winner', 'PlayersJSON'], payload.plays);
+    }
+    if (Array.isArray(payload.memberTop50)) {
+      overwriteSheet(top50Sheet, ['Member', 'Rank', 'Game', 'Category', 'PersonalRating', 'Notes'], payload.memberTop50);
+    }
+    if (Array.isArray(payload.members)) {
+      overwriteSheet(membersSheet, ['MemberName', 'JoinedDate'], payload.members);
+    }
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateSheet(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  }
+  return sheet;
+}
+
+function sheetToObjects(sheet) {
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return [];
+  const headers = data[0];
+  return data.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = row[i]);
+    return obj;
+  });
+}
+
+function overwriteSheet(sheet, headers, items) {
+  sheet.clearContents();
+  sheet.appendRow(headers);
+  sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  if (items.length === 0) return;
+  const rows = items.map(item => headers.map(h => item[h] !== undefined ? item[h] : ''));
+  sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+}</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Toast Notification Banner (Replaces alert()) -->
+    <div id="toast-banner" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[390px] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+      <div id="toast-inner" class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-xs font-semibold">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-message" class="flex-1">Saved successfully!</span>
+      </div>
+    </div>
+
+    <!-- Modal: Add / Edit Member's Top 50 Game -->
+    <div id="top50-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-tabletop-border space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 id="modal-title" class="font-display font-bold text-base text-slate-900">Add / Edit Top 50 Game</h3>
+            <p id="modal-member-badge" class="text-[11px] font-semibold text-amber-700">Member List</p>
+          </div>
+          <button type="button" onclick="closeTop50Modal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <input type="hidden" id="modal-original-rank" value="" />
+        <input type="hidden" id="modal-target-member" value="" />
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Game Name <span class="text-slate-400 font-normal">(Autocomplete across group)</span></label>
+            <input type="text" id="modal-game-name" list="modal-games-datalist" placeholder="e.g., Brass: Birmingham" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <datalist id="modal-games-datalist"></datalist>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Rank (#1 – #50)</label>
+              <input type="number" id="modal-game-rank" min="1" max="50" value="1" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Rating (1–10)</label>
+              <input type="number" id="modal-game-rating" min="1" max="10" step="0.1" value="8.5" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category / Tag</label>
+            <select id="modal-game-category" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="Strategy">Strategy</option>
+              <option value="Euro">Euro</option>
+              <option value="Party">Party</option>
+              <option value="Co-op">Co-op</option>
+              <option value="Card Game">Card Game</option>
+              <option value="Deckbuilder">Deckbuilder</option>
+              <option value="Family">Family</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Note <span class="text-slate-400 font-normal">(Why you love it)</span></label>
+            <input type="text" id="modal-game-notes" placeholder="e.g., Best 4-player tension in our collection" class="w-full px-3 py-2 rounded-xl bg-tabletop-sand border border-tabletop-border text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="modal-delete-btn" onclick="deleteTop50Game()" class="hidden px-3.5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="Remove from list">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+          <button type="button" onclick="saveTop50Modal()" class="flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-display font-extrabold text-sm shadow-md transition">
+            Save to Personal Top 50
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Add New Group Member -->
+    <div id="add-member-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[420px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-tabletop-border space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-user-plus text-amber-500"></i>
+            Add Group Member
+          </h3>
+          <button type="button" onclick="closeAddMemberModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Member Name</label>
+            <input type="text" id="new-member-name" placeholder="e.g., Jordan" class="w-full px-3 py-2.5 rounded-xl bg-tabletop-sand border border-tabletop-border text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-tabletop-sand border border-tabletop-border cursor-pointer">
+            <input type="checkbox" id="new-member-bootstrap" checked class="w-4 h-4 accent-amber-500 rounded" />
+            <div class="text-xs">
+              <p class="font-bold text-slate-800">Bootstrap with Group Consensus Top 10</p>
+              <p class="text-[11px] text-slate-500">Pre-fills a starter list they can customize right away</p>
+            </div>
+          </label>
+        </div>
+
+        <button type="button" onclick="confirmAddMember()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-sm shadow-md transition">
+          Create Member & Top 50 List
+        </button>
+      </div>
+    </div>
+
+    <!-- Fixed Bottom Navigation Bar (4 Tabs) -->
+    <nav class="bg-white/95 backdrop-blur-md border-t border-tabletop-border px-2 pt-2 pb-safe sticky bottom-0 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <div class="grid grid-cols-4 gap-1">
+        <button type="button" onclick="switchTab('log')" id="nav-log" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-amber-600 bg-amber-50/80 font-bold transition">
+          <i class="fa-solid fa-dice text-base mb-0.5"></i>
+          <span class="text-[11px]">Log Play</span>
+        </button>
+        <button type="button" onclick="switchTab('top50')" id="nav-top50" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-semibold transition">
+          <i class="fa-solid fa-ranking-star text-base mb-0.5"></i>
+          <span class="text-[11px]">Top 50</span>
+        </button>
+        <button type="button" onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-semibold transition">
+          <i class="fa-solid fa-trophy text-base mb-0.5"></i>
+          <span class="text-[11px]">History</span>
+        </button>
+        <button type="button" onclick="switchTab('sync')" id="nav-sync" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:text-slate-800 font-semibold transition">
+          <i class="fa-solid fa-cloud-arrow-up text-base mb-0.5"></i>
+          <span class="text-[11px]">Sheet Sync</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // GROUP DATABASE CONFIGURATION (EDIT BEFORE HOSTING FOR YOUR GROUP)
+    // =========================================================================
+    // Paste your deployed Google Apps Script Web App URL between the quotes below
+    // (e.g., "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec")
+    // so everyone who opens your hosted app connects automatically!
+    const DEFAULT_SCRIPT_URL = "";
+
+    // =========================================================================
+    // STATE & SAMPLE DATA INITIALIZATION (PER-MEMBER TOP 50 + CONSENSUS)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      PLAYS: 'tabletop_tracker_plays_v2',
+      MEMBER_TOP50: 'tabletop_tracker_member_top50_v2',
+      MEMBERS: 'tabletop_tracker_members_v2',
+      CONFIG: 'tabletop_tracker_config_v2'
+    };
+
+    const DEFAULT_MEMBERS = [
+      { MemberName: 'Brian', JoinedDate: '2026-01-10' },
+      { MemberName: 'Ryan', JoinedDate: '2026-01-10' },
+      { MemberName: 'Alex', JoinedDate: '2026-01-12' },
+      { MemberName: 'Sam', JoinedDate: '2026-01-15' }
+    ];
+
+    const DEFAULT_MEMBER_TOP50 = [
+      // Brian's Top 50 (Heavy Euro & Deckbuilding fan)
+      { Member: 'Brian', Rank: 1, Game: 'Brass: Birmingham', Category: 'Euro', PersonalRating: 9.8, Notes: 'Peak economic tension' },
+      { Member: 'Brian', Rank: 2, Game: 'Dune: Imperium – Uprising', Category: 'Deckbuilder', PersonalRating: 9.5, Notes: 'Every turn feels agonizing' },
+      { Member: 'Brian', Rank: 3, Game: 'Ark Nova', Category: 'Strategy', PersonalRating: 9.3, Notes: 'Love the action selection' },
+      { Member: 'Brian', Rank: 4, Game: 'Terraforming Mars', Category: 'Euro', PersonalRating: 9.1, Notes: 'Endless engine combos' },
+      { Member: 'Brian', Rank: 5, Game: 'Root', Category: 'Strategy', PersonalRating: 8.9, Notes: 'Asymmetry done right' },
+      { Member: 'Brian', Rank: 6, Game: 'Cascadia', Category: 'Family', PersonalRating: 8.5, Notes: 'Great weeknight opener' },
+      { Member: 'Brian', Rank: 7, Game: 'Spirit Island', Category: 'Co-op', PersonalRating: 8.8, Notes: 'Brain-burning co-op' },
+      { Member: 'Brian', Rank: 8, Game: 'Wingspan', Category: 'Family', PersonalRating: 8.2, Notes: 'Relaxing engine builder' },
+
+      // Ryan's Top 50 (Loves Dune, Brass, Spirit Island, Root)
+      { Member: 'Ryan', Rank: 1, Game: 'Dune: Imperium – Uprising', Category: 'Deckbuilder', PersonalRating: 9.7, Notes: 'Sandworms changed everything' },
+      { Member: 'Ryan', Rank: 2, Game: 'Spirit Island', Category: 'Co-op', PersonalRating: 9.6, Notes: 'Best co-op ever made' },
+      { Member: 'Ryan', Rank: 3, Game: 'Brass: Birmingham', Category: 'Euro', PersonalRating: 9.4, Notes: 'Always down to play Brass' },
+      { Member: 'Ryan', Rank: 4, Game: 'Root', Category: 'Strategy', PersonalRating: 9.2, Notes: 'Eyrie Dynasties main' },
+      { Member: 'Ryan', Rank: 5, Game: 'Ark Nova', Category: 'Strategy', PersonalRating: 9.0, Notes: 'Great zoo puzzle' },
+      { Member: 'Ryan', Rank: 6, Game: 'Heat: Pedal to the Metal', Category: 'Family', PersonalRating: 8.7, Notes: 'Pure adrenaline' },
+      { Member: 'Ryan', Rank: 7, Game: 'Cascadia', Category: 'Family', PersonalRating: 8.3, Notes: 'Smooth drafting' },
+      { Member: 'Ryan', Rank: 8, Game: 'Scout', Category: 'Card Game', PersonalRating: 8.5, Notes: 'Best filler card game' },
+
+      // Alex's Top 50 (Loves Ark Nova, Brass, Wingspan, Terraforming Mars)
+      { Member: 'Alex', Rank: 1, Game: 'Ark Nova', Category: 'Strategy', PersonalRating: 9.9, Notes: 'My all-time #1' },
+      { Member: 'Alex', Rank: 2, Game: 'Brass: Birmingham', Category: 'Euro', PersonalRating: 9.5, Notes: 'Beer economy FTW' },
+      { Member: 'Alex', Rank: 3, Game: 'Wingspan', Category: 'Family', PersonalRating: 9.3, Notes: 'Never gets old' },
+      { Member: 'Alex', Rank: 4, Game: 'Dune: Imperium – Uprising', Category: 'Deckbuilder', PersonalRating: 9.1, Notes: 'Close finishes every time' },
+      { Member: 'Alex', Rank: 5, Game: 'Terraforming Mars', Category: 'Euro', PersonalRating: 9.0, Notes: 'Prelude is essential' },
+      { Member: 'Alex', Rank: 6, Game: 'Cascadia', Category: 'Family', PersonalRating: 8.8, Notes: '10/10 tile laying' },
+      { Member: 'Alex', Rank: 7, Game: 'The Crew: Mission Deep Sea', Category: 'Co-op', PersonalRating: 8.6, Notes: 'Addictive trick-taking' },
+      { Member: 'Alex', Rank: 8, Game: 'Scout', Category: 'Card Game', PersonalRating: 8.4, Notes: 'Easy to teach anyone' },
+
+      // Sam's Top 50 (Loves Cascadia, Wingspan, Brass, Dune, Heat)
+      { Member: 'Sam', Rank: 1, Game: 'Cascadia', Category: 'Family', PersonalRating: 9.6, Notes: 'Always fun and snappy' },
+      { Member: 'Sam', Rank: 2, Game: 'Wingspan', Category: 'Family', PersonalRating: 9.4, Notes: 'Love the bird facts' },
+      { Member: 'Sam', Rank: 3, Game: 'Dune: Imperium – Uprising', Category: 'Deckbuilder', PersonalRating: 9.2, Notes: 'Big combat reveals' },
+      { Member: 'Sam', Rank: 4, Game: 'Brass: Birmingham', Category: 'Euro', PersonalRating: 9.0, Notes: 'Tough but rewarding' },
+      { Member: 'Sam', Rank: 5, Game: 'Heat: Pedal to the Metal', Category: 'Family', PersonalRating: 8.9, Notes: 'Photo finishes!' },
+      { Member: 'Sam', Rank: 6, Game: 'Scout', Category: 'Card Game', PersonalRating: 8.8, Notes: 'Never leave home without it' },
+      { Member: 'Sam', Rank: 7, Game: 'Codenames', Category: 'Party', PersonalRating: 8.5, Notes: 'Classic party staple' },
+      { Member: 'Sam', Rank: 8, Game: 'Ark Nova', Category: 'Strategy', PersonalRating: 8.3, Notes: 'Longer but great' }
+    ];
+
+    const DEFAULT_PLAYS = [
+      {
+        PlayID: 'PLAY-1001',
+        Date: '2026-12-05',
+        Game: 'Dune: Imperium – Uprising',
+        ScoringMode: 'HIGHEST',
+        Winner: 'Brian',
+        Notes: 'Won on final spice must flow tie-breaker!',
+        PlayersJSON: JSON.stringify([
+          { name: 'Brian', score: 12, rank: 1, isWinner: true },
+          { name: 'Ryan', score: 11, rank: 2, isWinner: false },
+          { name: 'Alex', score: 9, rank: 3, isWinner: false },
+          { name: 'Sam', score: 8, rank: 4, isWinner: false }
+        ])
+      },
+      {
+        PlayID: 'PLAY-1002',
+        Date: '2026-12-02',
+        Game: 'Brass: Birmingham',
+        ScoringMode: 'HIGHEST',
+        Winner: 'Ryan',
+        Notes: 'Double rail network in the north.',
+        PlayersJSON: JSON.stringify([
+          { name: 'Ryan', score: 164, rank: 1, isWinner: true },
+          { name: 'Brian', score: 151, rank: 2, isWinner: false },
+          { name: 'Alex', score: 147, rank: 3, isWinner: false },
+          { name: 'Sam', score: 139, rank: 4, isWinner: false }
+        ])
+      },
+      {
+        PlayID: 'PLAY-1003',
+        Date: '2026-11-30',
+        Game: 'Cascadia',
+        ScoringMode: 'HIGHEST',
+        Winner: 'Sam',
+        Notes: 'Massive salmon run + hawk bonus.',
+        PlayersJSON: JSON.stringify([
+          { name: 'Sam', score: 102, rank: 1, isWinner: true },
+          { name: 'Alex', score: 96, rank: 2, isWinner: false },
+          { name: 'Brian', score: 88, rank: 3, isWinner: false },
+          { name: 'Ryan', score: 84, rank: 4, isWinner: false }
+        ])
+      }
+    ];
+
+    let appState = {
+      plays: [],
+      memberTop50: [],
+      members: [],
+      config: {
+        demoMode: !DEFAULT_SCRIPT_URL,
+        webAppUrl: DEFAULT_SCRIPT_URL,
+        lastSynced: null
+      },
+      currentSessionPlayers: [
+        { name: 'Brian', score: '' },
+        { name: 'Ryan', score: '' },
+        { name: 'Alex', score: '' },
+        { name: 'Sam', score: '' }
+      ],
+      lowestWins: false,
+      activeTab: 'log',
+      selectedTop50View: 'CONSENSUS', // 'CONSENSUS' or MemberName
+      consensusFilter: 'ALL' // 'ALL' | 'UNANIMOUS' | 'CONTROVERSIAL'
+    };
+
+    // =========================================================================
+    // BOOTSTRAP & PERSISTENCE
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadFromLocalStorage();
+      applyUrlDatabaseConfig();
+      initLogPlayForm();
+      refreshAllViews();
+      updateSyncUI();
+
+      // Auto-pull latest data on startup when a live Google Sheet URL is configured
+      if (!appState.config.demoMode && appState.config.webAppUrl) {
+        await pullFromGoogleSheet(true);
+      }
+    });
+
+    function applyUrlDatabaseConfig() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const dbParam = (params.get('db') || '').trim();
+        if (dbParam && dbParam.startsWith('https://script.google.com/')) {
+          appState.config.webAppUrl = dbParam;
+          appState.config.demoMode = false;
+          saveToLocalStorage();
+        } else if (DEFAULT_SCRIPT_URL && DEFAULT_SCRIPT_URL.startsWith('https://script.google.com/') && !appState.config.webAppUrl) {
+          appState.config.webAppUrl = DEFAULT_SCRIPT_URL;
+          appState.config.demoMode = false;
+          saveToLocalStorage();
+        }
+      } catch (err) {
+        console.error('Error parsing ?db= URL parameter:', err);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const savedPlays = localStorage.getItem(STORAGE_KEYS.PLAYS);
+        const savedTop50 = localStorage.getItem(STORAGE_KEYS.MEMBER_TOP50);
+        const savedMembers = localStorage.getItem(STORAGE_KEYS.MEMBERS);
+        const savedConfig = localStorage.getItem(STORAGE_KEYS.CONFIG);
+
+        appState.plays = savedPlays ? JSON.parse(savedPlays) : [...DEFAULT_PLAYS];
+        appState.memberTop50 = savedTop50 ? JSON.parse(savedTop50) : [...DEFAULT_MEMBER_TOP50];
+        appState.members = savedMembers ? JSON.parse(savedMembers) : [...DEFAULT_MEMBERS];
+        if (savedConfig) {
+          const parsedConfig = JSON.parse(savedConfig);
+          appState.config = { ...appState.config, ...parsedConfig };
+          // Fall back to DEFAULT_SCRIPT_URL if local config has no URL saved yet
+          if (!appState.config.webAppUrl && DEFAULT_SCRIPT_URL) {
+            appState.config.webAppUrl = DEFAULT_SCRIPT_URL;
+            appState.config.demoMode = false;
+          }
+        }
+      } catch (err) {
+        console.error('Error loading local state:', err);
+        appState.plays = [...DEFAULT_PLAYS];
+        appState.memberTop50 = [...DEFAULT_MEMBER_TOP50];
+        appState.members = [...DEFAULT_MEMBERS];
+      }
+    }
+
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PLAYS, JSON.stringify(appState.plays));
+        localStorage.setItem(STORAGE_KEYS.MEMBER_TOP50, JSON.stringify(appState.memberTop50));
+        localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify(appState.members));
+        localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appState.config));
+      } catch (err) {
+        console.error('Error saving local state:', err);
+      }
+    }
+
+    function resetDemoData() {
+      appState.plays = [...DEFAULT_PLAYS];
+      appState.memberTop50 = [...DEFAULT_MEMBER_TOP50];
+      appState.members = [...DEFAULT_MEMBERS];
+      appState.selectedTop50View = 'CONSENSUS';
+      saveToLocalStorage();
+      refreshAllViews();
+      showToast('Sample 4-member group data restored!', 'success');
+    }
+
+    // =========================================================================
+    // CONSENSUS AGGREGATION & PLAY STATS HELPERS
+    // =========================================================================
+    function getPlayStatsByGame() {
+      const stats = {};
+      appState.plays.forEach(session => {
+        const key = (session.Game || '').trim().toLowerCase();
+        if (!key) return;
+        if (!stats[key]) {
+          stats[key] = { count: 0, lastPlayed: '' };
+        }
+        stats[key].count += 1;
+        if (session.Date && (!stats[key].lastPlayed || session.Date > stats[key].lastPlayed)) {
+          stats[key].lastPlayed = session.Date;
+        }
+      });
+      return stats;
+    }
+
+    /**
+     * Aggregates all members' individual Top 50 lists using Borda points:
+     * Rank #1 = 50 pts, Rank #2 = 49 pts ... Rank #50 = 1 pt.
+     * Computes consensus score, average rank, unanimous status, and variance.
+     */
+    function computeGroupConsensus() {
+      const memberNames = appState.members.map(m => m.MemberName);
+      const totalMembers = memberNames.length;
+      const playStats = getPlayStatsByGame();
+      const gameMap = {};
+
+      appState.memberTop50.forEach(entry => {
+        const cleanName = (entry.Game || '').trim();
+        if (!cleanName) return;
+        const key = cleanName.toLowerCase();
+        const rank = Math.max(1, Math.min(50, Number(entry.Rank) || 50));
+        const bordaPts = 51 - rank; // #1 -> 50 pts, #50 -> 1 pt
+
+        if (!gameMap[key]) {
+          gameMap[key] = {
+            key,
+            Game: cleanName,
+            Category: entry.Category || 'Strategy',
+            totalPoints: 0,
+            memberRanks: {}, // { Brian: 1, Ryan: 3, ... }
+            ratings: [],
+            rankList: []
+          };
+        }
+
+        // Only count each member once per game (in case of duplicates)
+        if (gameMap[key].memberRanks[entry.Member] === undefined) {
+          gameMap[key].memberRanks[entry.Member] = rank;
+          gameMap[key].totalPoints += bordaPts;
+          gameMap[key].rankList.push(rank);
+          if (entry.PersonalRating) {
+            gameMap[key].ratings.push(Number(entry.PersonalRating));
+          }
+        }
+      });
+
+      const consensusList = Object.values(gameMap).map(item => {
+        const listCount = item.rankList.length;
+        const avgRank = listCount > 0
+          ? item.rankList.reduce((acc, r) => acc + r, 0) / listCount
+          : 50;
+        const avgRating = item.ratings.length > 0
+          ? item.ratings.reduce((acc, r) => acc + r, 0) / item.ratings.length
+          : 8.0;
+
+        // Calculate rank spread (max rank - min rank) + penalty if missing from some lists
+        const minRank = Math.min(...item.rankList);
+        const maxRank = Math.max(...item.rankList);
+        const rankSpread = maxRank - minRank;
+        const isUnanimous = totalMembers > 0 && listCount === totalMembers;
+        // Controversial: either wide rank spread (>= 4 spots apart) or loved highly (#1-#3) by someone while omitted by others
+        const isControversial = (!isUnanimous && minRank <= 3 && totalMembers > 1) || rankSpread >= 4;
+
+        const pInfo = playStats[item.key] || { count: 0, lastPlayed: '' };
+
+        return {
+          ...item,
+          listCount,
+          totalMembers,
+          isUnanimous,
+          isControversial,
+          avgRank,
+          avgRating,
+          rankSpread,
+          totalPlays: pInfo.count,
+          lastPlayed: pInfo.lastPlayed
+        };
+      });
+
+      // Sort by total Borda points DESC, then listCount DESC, then avgRank ASC
+      consensusList.sort((a, b) => {
+        if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+        if (b.listCount !== a.listCount) return b.listCount - a.listCount;
+        return a.avgRank - b.avgRank;
+      });
+
+      return consensusList.map((item, idx) => ({
+        ...item,
+        consensusRank: idx + 1
+      }));
+    }
+
+    function getAllUniqueGameTitles() {
+      const set = new Set();
+      appState.memberTop50.forEach(item => {
+        if (item.Game) set.add(item.Game.trim());
+      });
+      appState.plays.forEach(session => {
+        if (session.Game) set.add(session.Game.trim());
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }
+
+    // =========================================================================
+    // NAVIGATION & UI HELPERS
+    // =========================================================================
+    function switchTab(tabId) {
+      appState.activeTab = tabId;
+      ['log', 'top50', 'history', 'sync'].forEach(id => {
+        const section = document.getElementById(`tab-${id}`);
+        const navBtn = document.getElementById(`nav-${id}`);
+        if (id === tabId) {
+          section.classList.remove('hidden');
+          navBtn.classList.remove('text-slate-500', 'font-semibold');
+          navBtn.classList.add('text-amber-600', 'bg-amber-50/80', 'font-bold');
+        } else {
+          section.classList.add('hidden');
+          navBtn.classList.add('text-slate-500', 'font-semibold');
+          navBtn.classList.remove('text-amber-600', 'bg-amber-50/80', 'font-bold');
+        }
+      });
+
+      if (tabId === 'top50') renderTop50View();
+      if (tabId === 'history') {
+        renderLeaderboard();
+        renderTasteCompatibility();
+        renderHistoryFeed();
+      }
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    let toastTimeout = null;
+    function showToast(message, type = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+
+      msgEl.textContent = message;
+      if (type === 'error') {
+        iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400 text-base';
+      } else if (type === 'info') {
+        iconEl.className = 'fa-solid fa-cloud text-amber-400 text-base';
+      } else {
+        iconEl.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+      }
+
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('opacity-0', 'translate-y-3');
+        banner.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    function refreshAllViews() {
+      populateGameDatalist();
+      renderQuickPlayerPills();
+      renderPlayerRows();
+      renderTop50MemberPills();
+      renderTop50View();
+      renderLeaderboard();
+      renderTasteCompatibility();
+      renderHistoryFeed();
+    }
+
+    // =========================================================================
+    // TAB 1: LOG PLAY LOGIC & DYNAMIC SCOREBOARD
+    // =========================================================================
+    function initLogPlayForm() {
+      const dateInput = document.getElementById('play-date');
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      dateInput.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function populateGameDatalist() {
+      const datalist = document.getElementById('top50-datalist');
+      const consensus = computeGroupConsensus();
+      const consensusKeys = new Set(consensus.map(c => c.key));
+
+      const options = consensus.map(
+        g => `<option value="${escapeHtml(g.Game)}">Consensus #${g.consensusRank} • ${g.listCount}/${g.totalMembers} lists</option>`
+      );
+
+      // Also include any logged games not yet on anyone's Top 50
+      getAllUniqueGameTitles().forEach(title => {
+        if (!consensusKeys.has(title.toLowerCase())) {
+          options.push(`<option value="${escapeHtml(title)}">Previously Played</option>`);
+        }
+      });
+
+      datalist.innerHTML = options.join('');
+    }
+
+    function onGameInputChange() {
+      const val = document.getElementById('play-game-input').value.trim().toLowerCase();
+      const pill = document.getElementById('game-rank-pill');
+      const consensus = computeGroupConsensus();
+      const match = consensus.find(g => g.key === val);
+      if (match) {
+        pill.textContent = `Consensus #${match.consensusRank} (${match.listCount}/${match.totalMembers})`;
+        pill.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+      }
+    }
+
+    function clearGameInput() {
+      document.getElementById('play-game-input').value = '';
+      document.getElementById('game-rank-pill').classList.add('hidden');
+    }
+
+    function toggleLowestWins() {
+      appState.lowestWins = !appState.lowestWins;
+      const label = document.getElementById('scoring-rule-text');
+      if (appState.lowestWins) {
+        label.innerHTML = `<i class="fa-solid fa-arrow-trend-down text-amber-600"></i> Lowest Wins`;
+      } else {
+        label.innerHTML = `<i class="fa-solid fa-arrow-trend-up text-emerald-600"></i> Highest Wins`;
+      }
+      renderPlayerRows();
+    }
+
+    function getUniquePlayers() {
+      const set = new Set(appState.members.map(m => m.MemberName));
+      appState.plays.forEach(session => {
+        const players = parseSessionPlayers(session);
+        players.forEach(p => {
+          if (p.name) set.add(p.name.trim());
+        });
+      });
+      return Array.from(set);
+    }
+
+    function renderQuickPlayerPills() {
+      const container = document.getElementById('quick-player-pills');
+      const knownPlayers = getUniquePlayers();
+      container.innerHTML = knownPlayers
+        .map(name => `
+          <button type="button" onclick="quickAddPlayer('${escapeHtml(name)}')" class="shrink-0 px-2.5 py-1 rounded-full bg-tabletop-sand hover:bg-amber-100 border border-tabletop-border text-[11px] font-semibold text-slate-700 transition flex items-center gap-1">
+            <i class="fa-solid fa-user-plus text-[9px] text-amber-600"></i> ${escapeHtml(name)}
+          </button>
+        `)
+        .join('');
+    }
+
+    function quickAddPlayer(name) {
+      const emptyIdx = appState.currentSessionPlayers.findIndex(p => !p.name.trim());
+      if (emptyIdx !== -1) {
+        appState.currentSessionPlayers[emptyIdx].name = name;
+      } else {
+        const alreadyAdded = appState.currentSessionPlayers.some(p => p.name.trim().toLowerCase() === name.toLowerCase());
+        if (alreadyAdded) {
+          showToast(`${name} is already in this session`, 'info');
+          return;
+        }
+        appState.currentSessionPlayers.push({ name, score: '' });
+      }
+      renderPlayerRows();
+    }
+
+    function addPlayerRow() {
+      appState.currentSessionPlayers.push({ name: '', score: '' });
+      renderPlayerRows();
+    }
+
+    function removePlayerRow(index) {
+      if (appState.currentSessionPlayers.length <= 1) {
+        showToast('At least 1 player is required', 'error');
+        return;
+      }
+      appState.currentSessionPlayers.splice(index, 1);
+      renderPlayerRows();
+    }
+
+    function updatePlayerField(index, field, value) {
+      appState.currentSessionPlayers[index][field] = value;
+      if (field === 'score') {
+        updateLiveRankBadges();
+      }
+    }
+
+    function calculateRanksForPlayers(playersList, lowestWins) {
+      const scored = playersList
+        .map((p, idx) => ({
+          idx,
+          name: p.name.trim(),
+          numScore: p.score !== '' && !isNaN(Number(p.score)) ? Number(p.score) : null
+        }))
+        .filter(item => item.numScore !== null);
+
+      if (scored.length === 0) return {};
+
+      scored.sort((a, b) => (lowestWins ? a.numScore - b.numScore : b.numScore - a.numScore));
+
+      const results = {};
+      let currentRank = 1;
+      for (let i = 0; i < scored.length; i++) {
+        if (i > 0 && scored[i].numScore !== scored[i - 1].numScore) {
+          currentRank = i + 1;
+        }
+        results[scored[i].idx] = {
+          rank: currentRank,
+          isWinner: currentRank === 1
+        };
+      }
+      return results;
+    }
+
+    function renderPlayerRows() {
+      const container = document.getElementById('player-rows-container');
+      const rankMap = calculateRanksForPlayers(appState.currentSessionPlayers, appState.lowestWins);
+
+      container.innerHTML = appState.currentSessionPlayers
+        .map((player, idx) => {
+          const info = rankMap[idx];
+          const isWinner = info && info.isWinner;
+          const rankBadge = info
+            ? isWinner
+              ? `<span class="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs font-extrabold shadow-xs" title="Winner!"><i class="fa-solid fa-crown text-amber-300"></i></span>`
+              : `<span class="w-7 h-7 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold">#${info.rank}</span>`
+            : `<span class="w-7 h-7 rounded-xl bg-stone-100 text-slate-400 flex items-center justify-center text-xs font-bold">${idx + 1}</span>`;
+
+          const rowBg = isWinner
+            ? 'bg-emerald-50/90 border-emerald-300 ring-1 ring-emerald-400/40'
+            : 'bg-tabletop-sand border-tabletop-border';
+
+          return `
+            <div id="player-row-${idx}" class="flex items-center gap-2 p-2 rounded-xl border transition ${rowBg}">
+              <div id="player-rank-badge-${idx}" class="shrink-0">${rankBadge}</div>
+              <input
+                type="text"
+                value="${escapeHtml(player.name)}"
+                placeholder="Player name"
+                oninput="updatePlayerField(${idx}, 'name', this.value)"
+                class="flex-1 min-w-0 bg-white px-2.5 py-2 rounded-lg border border-stone-200 text-sm font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <input
+                type="number"
+                step="any"
+                value="${escapeHtml(String(player.score))}"
+                placeholder="Score"
+                oninput="updatePlayerField(${idx}, 'score', this.value)"
+                class="w-20 bg-white px-2.5 py-2 rounded-lg border border-stone-200 text-sm font-extrabold text-right text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <button type="button" onclick="removePlayerRow(${idx})" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition" title="Remove player">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function updateLiveRankBadges() {
+      const rankMap = calculateRanksForPlayers(appState.currentSessionPlayers, appState.lowestWins);
+      appState.currentSessionPlayers.forEach((_, idx) => {
+        const rowEl = document.getElementById(`player-row-${idx}`);
+        const badgeEl = document.getElementById(`player-rank-badge-${idx}`);
+        if (!rowEl || !badgeEl) return;
+
+        const info = rankMap[idx];
+        const isWinner = info && info.isWinner;
+
+        if (isWinner) {
+          rowEl.className = 'flex items-center gap-2 p-2 rounded-xl border transition bg-emerald-50/90 border-emerald-300 ring-1 ring-emerald-400/40';
+          badgeEl.innerHTML = `<span class="w-7 h-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs font-extrabold shadow-xs" title="Winner!"><i class="fa-solid fa-crown text-amber-300"></i></span>`;
+        } else if (info) {
+          rowEl.className = 'flex items-center gap-2 p-2 rounded-xl border transition bg-tabletop-sand border-tabletop-border';
+          badgeEl.innerHTML = `<span class="w-7 h-7 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold">#${info.rank}</span>`;
+        } else {
+          rowEl.className = 'flex items-center gap-2 p-2 rounded-xl border transition bg-tabletop-sand border-tabletop-border';
+          badgeEl.innerHTML = `<span class="w-7 h-7 rounded-xl bg-stone-100 text-slate-400 flex items-center justify-center text-xs font-bold">${idx + 1}</span>`;
+        }
+      });
+    }
+
+    async function saveGamePlay() {
+      const dateVal = document.getElementById('play-date').value;
+      const gameName = document.getElementById('play-game-input').value.trim();
+      const notes = document.getElementById('play-notes').value.trim();
+
+      if (!gameName) {
+        showToast('Please select or enter a board game name', 'error');
+        return;
+      }
+
+      const validPlayers = appState.currentSessionPlayers.filter(
+        p => p.name.trim() !== '' && p.score !== '' && !isNaN(Number(p.score))
+      );
+
+      if (validPlayers.length < 1) {
+        showToast('Enter at least 1 player with a valid numeric score', 'error');
+        return;
+      }
+
+      const rankMap = calculateRanksForPlayers(validPlayers, appState.lowestWins);
+      const playId = `PLAY-${Date.now().toString().slice(-6)}`;
+
+      const structuredPlayers = validPlayers.map((p, idx) => ({
+        name: p.name.trim(),
+        score: Number(p.score),
+        rank: rankMap[idx].rank,
+        isWinner: rankMap[idx].isWinner
+      }));
+
+      const winners = structuredPlayers.filter(p => p.isWinner).map(p => p.name).join(' & ');
+
+      const newSession = {
+        PlayID: playId,
+        Date: dateVal || new Date().toISOString().slice(0, 10),
+        Game: gameName,
+        ScoringMode: appState.lowestWins ? 'LOWEST' : 'HIGHEST',
+        Winner: winners,
+        Notes: notes,
+        PlayersJSON: JSON.stringify(structuredPlayers)
+      };
+
+      appState.plays = [newSession, ...appState.plays];
+      saveToLocalStorage();
+
+      // Clear scores & notes for next play
+      appState.currentSessionPlayers = appState.currentSessionPlayers.map(p => ({ name: p.name, score: '' }));
+      document.getElementById('play-notes').value = '';
+      refreshAllViews();
+
+      if (!appState.config.demoMode && appState.config.webAppUrl) {
+        await pushAppendPlayToSheet(newSession);
+      } else {
+        showToast(`Saved ${gameName}! Winner: ${winners}`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // TAB 2: GROUP CONSENSUS & INDIVIDUAL MEMBER TOP 50 LISTS
+    // =========================================================================
+    function renderTop50MemberPills() {
+      const container = document.getElementById('top50-member-pills');
+      const isConsensus = appState.selectedTop50View === 'CONSENSUS';
+
+      const consensusBtn = `
+        <button type="button" onclick="selectTop50View('CONSENSUS')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 ${
+          isConsensus
+            ? 'bg-emerald-600 text-white shadow-xs'
+            : 'bg-tabletop-sand text-slate-700 hover:bg-emerald-50 border border-tabletop-border'
+        }">
+          <i class="fa-solid fa-handshake"></i> Group Consensus
+        </button>
+      `;
+
+      const memberBtns = appState.members
+        .map(m => {
+          const active = appState.selectedTop50View === m.MemberName;
+          const count = appState.memberTop50.filter(item => item.Member === m.MemberName).length;
+          return `
+            <button type="button" onclick="selectTop50View('${escapeHtml(m.MemberName)}')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+              active
+                ? 'bg-amber-500 text-slate-950 shadow-xs'
+                : 'bg-tabletop-sand text-slate-700 hover:bg-amber-50 border border-tabletop-border'
+            }">
+              <span>${escapeHtml(m.MemberName)}</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-slate-950/15 text-slate-950' : 'bg-white text-slate-500'}">${count}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = consensusBtn + memberBtns;
+    }
+
+    function selectTop50View(viewId) {
+      appState.selectedTop50View = viewId;
+      renderTop50MemberPills();
+      renderTop50View();
+    }
+
+    function setConsensusFilter(filterMode) {
+      appState.consensusFilter = filterMode;
+      ['ALL', 'UNANIMOUS', 'CONTROVERSIAL'].forEach(mode => {
+        const btn = document.getElementById(`cfilter-${mode}`);
+        if (!btn) return;
+        if (mode === filterMode) {
+          btn.className = 'cfilter-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold transition shrink-0 flex items-center gap-1';
+        } else {
+          btn.className = 'cfilter-btn px-2.5 py-1 rounded-lg bg-tabletop-sand text-slate-700 hover:bg-stone-200/70 text-[11px] font-semibold transition shrink-0 flex items-center gap-1';
+        }
+      });
+      renderTop50View();
+    }
+
+    function renderTop50View() {
+      const titleEl = document.getElementById('top50-view-title');
+      const subtitleEl = document.getElementById('top50-view-subtitle');
+      const actionsEl = document.getElementById('top50-header-actions');
+      const filterBar = document.getElementById('consensus-filter-bar');
+
+      if (appState.selectedTop50View === 'CONSENSUS') {
+        titleEl.innerHTML = `<i class="fa-solid fa-handshake text-emerald-600"></i> Group Consensus Top 50`;
+        subtitleEl.textContent = `Borda points (#1 = 50 pts) across all ${appState.members.length} members`;
+        actionsEl.innerHTML = `
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            ${appState.members.length} Lists
+          </span>
+        `;
+        filterBar.classList.remove('hidden');
+        renderConsensusList();
+      } else {
+        const memberName = appState.selectedTop50View;
+        const memberItems = appState.memberTop50.filter(i => i.Member === memberName);
+        titleEl.innerHTML = `<i class="fa-solid fa-crown text-amber-500"></i> ${escapeHtml(memberName)}'s Top 50`;
+        subtitleEl.textContent = `${memberItems.length}/50 games ranked • Tap any game to edit`;
+        actionsEl.innerHTML = `
+          <button type="button" onclick="openTop50Modal(null, '${escapeHtml(memberName)}')" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-plus"></i> Add Game
+          </button>
+        `;
+        filterBar.classList.add('hidden');
+        renderMemberPersonalList(memberName);
+      }
+    }
+
+    function renderConsensusList() {
+      const container = document.getElementById('top50-list-container');
+      const query = document.getElementById('top50-search').value.trim().toLowerCase();
+      const catFilter = document.getElementById('top50-category-filter').value;
+      const memberNames = appState.members.map(m => m.MemberName);
+
+      let consensus = computeGroupConsensus();
+
+      if (appState.consensusFilter === 'UNANIMOUS') {
+        consensus = consensus.filter(g => g.isUnanimous);
+      } else if (appState.consensusFilter === 'CONTROVERSIAL') {
+        consensus = consensus.filter(g => g.isControversial);
+      }
+
+      const filtered = consensus.filter(g => {
+        const matchesQuery = g.Game.toLowerCase().includes(query);
+        const matchesCat = catFilter === 'ALL' || g.Category === catFilter;
+        return matchesQuery && matchesCat;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-tabletop-border">
+            <i class="fa-solid fa-scale-balanced text-3xl text-slate-300 mb-2"></i>
+            <p class="text-sm font-bold text-slate-700">No games match this consensus filter</p>
+            <p class="text-xs text-slate-400 mt-1">Switch to "All Ranked" or add games to member lists.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .slice(0, 50)
+        .map(game => {
+          const rank = game.consensusRank;
+          let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+          if (rank === 1) badgeClass = 'bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 border-amber-400 shadow-xs';
+          else if (rank === 2) badgeClass = 'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-900 border-slate-300';
+          else if (rank === 3) badgeClass = 'bg-gradient-to-br from-orange-200 to-amber-300 text-amber-950 border-orange-300';
+          else if (rank <= 10) badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+
+          // Unanimous vs Partial Agreement Badge
+          const agreementBadge = game.isUnanimous
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center gap-1 shadow-2xs">
+                <i class="fa-solid fa-circle-check text-amber-300"></i> All ${game.totalMembers} Agree!
+              </span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">
+                ${game.listCount}/${game.totalMembers} Lists
+              </span>`;
+
+          // Per-member rank comparison pills
+          const memberPillsHtml = memberNames
+            .map(mName => {
+              const mRank = game.memberRanks[mName];
+              if (mRank !== undefined) {
+                const isTop3 = mRank <= 3;
+                return `
+                  <button type="button" onclick="selectTop50View('${escapeHtml(mName)}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${
+                    isTop3
+                      ? 'bg-amber-50 text-amber-900 border-amber-300'
+                      : 'bg-tabletop-sand text-slate-700 border-tabletop-border'
+                  }" title="View ${escapeHtml(mName)}'s list">
+                    ${escapeHtml(mName)}: <span class="font-extrabold">#${mRank}</span>
+                  </button>
+                `;
+              }
+              return `
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-stone-50 text-slate-400 border border-stone-100">
+                  ${escapeHtml(mName)}: —
+                </span>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-xs border ${game.isUnanimous ? 'border-emerald-300/90' : 'border-tabletop-border'} space-y-2.5">
+              <div class="flex items-start gap-3">
+                <!-- Consensus Rank Badge -->
+                <div class="w-11 h-11 rounded-xl border ${badgeClass} flex flex-col items-center justify-center shrink-0">
+                  <span class="text-[9px] font-bold uppercase opacity-75 leading-none">Group</span>
+                  <span class="font-display font-extrabold text-sm leading-tight">#${rank}</span>
+                </div>
+
+                <!-- Title & Meta -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-1.5">
+                    <h4 class="font-display font-bold text-sm text-slate-900 leading-snug">${escapeHtml(game.Game)}</h4>
+                    <div class="shrink-0">${agreementBadge}</div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
+                    <span class="px-1.5 py-0.5 rounded bg-tabletop-sand font-semibold text-slate-700">${escapeHtml(game.Category)}</span>
+                    <span class="font-extrabold text-emerald-700">${game.totalPoints} pts</span>
+                    <span>• Avg #${game.avgRank.toFixed(1)}</span>
+                    <span>• ${game.totalPlays} plays</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Member-by-Member Rank Comparison Strip -->
+              <div class="pt-1.5 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+                ${memberPillsHtml}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderMemberPersonalList(memberName) {
+      const container = document.getElementById('top50-list-container');
+      const query = document.getElementById('top50-search').value.trim().toLowerCase();
+      const catFilter = document.getElementById('top50-category-filter').value;
+      const playStats = getPlayStatsByGame();
+
+      const memberGames = appState.memberTop50
+        .filter(g => g.Member === memberName)
+        .sort((a, b) => Number(a.Rank) - Number(b.Rank));
+
+      if (memberGames.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-tabletop-border space-y-3">
+            <i class="fa-solid fa-list-ol text-3xl text-amber-400"></i>
+            <div>
+              <p class="text-sm font-bold text-slate-800">${escapeHtml(memberName)}'s Top 50 is empty</p>
+              <p class="text-xs text-slate-500 mt-1">Start adding games or import the Group Consensus Top 10 as a starting point.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 justify-center pt-1">
+              <button type="button" onclick="openTop50Modal(null, '${escapeHtml(memberName)}')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
+                + Add First Game
+              </button>
+              <button type="button" onclick="importConsensusToMember('${escapeHtml(memberName)}')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-1"></i> Import Consensus Top 10
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = memberGames.filter(g => {
+        const matchesQuery = g.Game.toLowerCase().includes(query);
+        const matchesCat = catFilter === 'ALL' || g.Category === catFilter;
+        return matchesQuery && matchesCat;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 text-center border border-tabletop-border">
+            <p class="text-sm font-bold text-slate-700">No matching games in ${escapeHtml(memberName)}'s list</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map(game => {
+          const rank = Number(game.Rank);
+          const pInfo = playStats[game.Game.toLowerCase()] || { count: 0, lastPlayed: '' };
+          let badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+          if (rank === 1) badgeClass = 'bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 border-amber-400 shadow-xs';
+          else if (rank === 2) badgeClass = 'bg-gradient-to-br from-slate-200 to-slate-300 text-slate-900 border-slate-300';
+          else if (rank === 3) badgeClass = 'bg-gradient-to-br from-orange-200 to-amber-300 text-amber-950 border-orange-300';
+          else if (rank <= 10) badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+
+          return `
+            <div class="bg-white rounded-2xl p-3 shadow-xs border border-tabletop-border flex items-center gap-3 hover:border-amber-300 transition">
+              <!-- Personal Rank Badge -->
+              <div class="w-10 h-10 rounded-xl border ${badgeClass} flex flex-col items-center justify-center shrink-0">
+                <span class="text-[9px] font-bold uppercase opacity-70 leading-none">Rank</span>
+                <span class="font-display font-extrabold text-sm leading-tight">#${rank}</span>
+              </div>
+
+              <!-- Game Details -->
+              <div class="flex-1 min-w-0 cursor-pointer" onclick="openTop50Modal(${rank}, '${escapeHtml(memberName)}')">
+                <h4 class="font-display font-bold text-sm text-slate-900 truncate">${escapeHtml(game.Game)}</h4>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
+                  <span class="px-2 py-0.5 rounded-md bg-tabletop-sand font-semibold text-slate-700">${escapeHtml(game.Category || 'Strategy')}</span>
+                  <span class="font-bold text-amber-600 flex items-center gap-0.5">
+                    <i class="fa-solid fa-star text-[10px]"></i> ${Number(game.PersonalRating || 8.0).toFixed(1)}
+                  </span>
+                  <span>• ${pInfo.count} group plays</span>
+                </div>
+                ${game.Notes ? `<p class="text-[11px] italic text-slate-400 truncate mt-1">"${escapeHtml(game.Notes)}"</p>` : ''}
+              </div>
+
+              <!-- Quick Reorder Controls -->
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" onclick="moveMemberTop50Rank('${escapeHtml(memberName)}', ${rank}, -1)" ${rank <= 1 ? 'disabled' : ''} class="w-7 h-6 rounded-lg bg-tabletop-sand hover:bg-amber-100 disabled:opacity-30 text-slate-700 flex items-center justify-center text-xs transition" title="Move Up">
+                  <i class="fa-solid fa-chevron-up"></i>
+                </button>
+                <button type="button" onclick="moveMemberTop50Rank('${escapeHtml(memberName)}', ${rank}, 1)" ${rank >= memberGames.length ? 'disabled' : ''} class="w-7 h-6 rounded-lg bg-tabletop-sand hover:bg-amber-100 disabled:opacity-30 text-slate-700 flex items-center justify-center text-xs transition" title="Move Down">
+                  <i class="fa-solid fa-chevron-down"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function moveMemberTop50Rank(memberName, currentRank, direction) {
+      const targetRank = currentRank + direction;
+      const memberList = appState.memberTop50
+        .filter(g => g.Member === memberName)
+        .sort((a, b) => Number(a.Rank) - Number(b.Rank));
+
+      if (targetRank < 1 || targetRank > memberList.length) return;
+
+      const idxA = memberList.findIndex(g => Number(g.Rank) === currentRank);
+      const idxB = memberList.findIndex(g => Number(g.Rank) === targetRank);
+      if (idxA === -1 || idxB === -1) return;
+
+      [memberList[idxA], memberList[idxB]] = [memberList[idxB], memberList[idxA]];
+      memberList.forEach((item, i) => {
+        item.Rank = i + 1;
+      });
+
+      const otherMembersItems = appState.memberTop50.filter(g => g.Member !== memberName);
+      appState.memberTop50 = [...otherMembersItems, ...memberList];
+
+      saveToLocalStorage();
+      populateGameDatalist();
+      renderTop50View();
+    }
+
+    function importConsensusToMember(memberName) {
+      const consensus = computeGroupConsensus().slice(0, 10);
+      if (consensus.length === 0) {
+        showToast('No consensus games available to import yet', 'error');
+        return;
+      }
+      const starterItems = consensus.map((c, idx) => ({
+        Member: memberName,
+        Rank: idx + 1,
+        Game: c.Game,
+        Category: c.Category,
+        PersonalRating: Number(c.avgRating.toFixed(1)),
+        Notes: ''
+      }));
+
+      const others = appState.memberTop50.filter(g => g.Member !== memberName);
+      appState.memberTop50 = [...others, ...starterItems];
+      saveToLocalStorage();
+      refreshAllViews();
+      showToast(`Imported Top ${starterItems.length} consensus games for ${memberName}!`, 'success');
+    }
+
+    // =========================================================================
+    // MODALS: ADD/EDIT MEMBER GAME & ADD GROUP MEMBER
+    // =========================================================================
+    function openTop50Modal(editRank = null, memberName = null) {
+      const targetMember = memberName || (appState.selectedTop50View !== 'CONSENSUS' ? appState.selectedTop50View : appState.members[0]?.MemberName || 'Brian');
+      const modal = document.getElementById('top50-modal');
+      const title = document.getElementById('modal-title');
+      const memberBadge = document.getElementById('modal-member-badge');
+      const origRankInput = document.getElementById('modal-original-rank');
+      const targetMemberInput = document.getElementById('modal-target-member');
+      const nameInput = document.getElementById('modal-game-name');
+      const rankInput = document.getElementById('modal-game-rank');
+      const ratingInput = document.getElementById('modal-game-rating');
+      const catSelect = document.getElementById('modal-game-category');
+      const notesInput = document.getElementById('modal-game-notes');
+      const deleteBtn = document.getElementById('modal-delete-btn');
+      const datalist = document.getElementById('modal-games-datalist');
+
+      // Populate autocomplete with all group games for consistent naming
+      datalist.innerHTML = getAllUniqueGameTitles()
+        .map(g => `<option value="${escapeHtml(g)}"></option>`)
+        .join('');
+
+      targetMemberInput.value = targetMember;
+      memberBadge.textContent = `${targetMember}'s Personal Top 50`;
+
+      const memberGames = appState.memberTop50.filter(g => g.Member === targetMember);
+
+      if (editRank !== null) {
+        const game = memberGames.find(g => Number(g.Rank) === Number(editRank));
+        if (game) {
+          title.textContent = `Edit #${game.Rank} ${game.Game}`;
+          origRankInput.value = game.Rank;
+          nameInput.value = game.Game;
+          rankInput.value = game.Rank;
+          ratingInput.value = game.PersonalRating || 8.5;
+          catSelect.value = game.Category || 'Strategy';
+          notesInput.value = game.Notes || '';
+          deleteBtn.classList.remove('hidden');
+        }
+      } else {
+        title.textContent = `Add Game for ${targetMember}`;
+        origRankInput.value = '';
+        nameInput.value = '';
+        rankInput.value = Math.min(50, memberGames.length + 1);
+        ratingInput.value = 8.5;
+        catSelect.value = 'Strategy';
+        notesInput.value = '';
+        deleteBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeTop50Modal() {
+      document.getElementById('top50-modal').classList.add('hidden');
+    }
+
+    function saveTop50Modal() {
+      const targetMember = document.getElementById('modal-target-member').value;
+      const origRank = document.getElementById('modal-original-rank').value;
+      const name = document.getElementById('modal-game-name').value.trim();
+      const desiredRank = Math.max(1, Math.min(50, parseInt(document.getElementById('modal-game-rank').value, 10) || 1));
+      const rating = Math.max(1, Math.min(10, parseFloat(document.getElementById('modal-game-rating').value) || 8.0));
+      const category = document.getElementById('modal-game-category').value;
+      const notes = document.getElementById('modal-game-notes').value.trim();
+
+      if (!name) {
+        showToast('Game name is required', 'error');
+        return;
+      }
+
+      let memberList = appState.memberTop50
+        .filter(g => g.Member === targetMember)
+        .sort((a, b) => Number(a.Rank) - Number(b.Rank));
+
+      if (origRank !== '') {
+        const existingIdx = memberList.findIndex(g => Number(g.Rank) === Number(origRank));
+        if (existingIdx !== -1) memberList.splice(existingIdx, 1);
+      } else {
+        // Prevent duplicate of same game in the same member's list
+        const dupIdx = memberList.findIndex(g => g.Game.toLowerCase() === name.toLowerCase());
+        if (dupIdx !== -1) memberList.splice(dupIdx, 1);
+      }
+
+      const newEntry = {
+        Member: targetMember,
+        Rank: desiredRank,
+        Game: name,
+        Category: category,
+        PersonalRating: rating,
+        Notes: notes
+      };
+
+      const insertIdx = Math.min(memberList.length, desiredRank - 1);
+      memberList.splice(insertIdx, 0, newEntry);
+      memberList = memberList.slice(0, 50).map((item, idx) => ({ ...item, Rank: idx + 1 }));
+
+      const otherMembersItems = appState.memberTop50.filter(g => g.Member !== targetMember);
+      appState.memberTop50 = [...otherMembersItems, ...memberList];
+
+      saveToLocalStorage();
+      refreshAllViews();
+      closeTop50Modal();
+      showToast(`Saved #${newEntry.Rank} ${name} to ${targetMember}'s list!`, 'success');
+    }
+
+    function deleteTop50Game() {
+      const targetMember = document.getElementById('modal-target-member').value;
+      const origRank = document.getElementById('modal-original-rank').value;
+      if (!origRank) return;
+
+      const memberList = appState.memberTop50
+        .filter(g => g.Member === targetMember && Number(g.Rank) !== Number(origRank))
+        .sort((a, b) => Number(a.Rank) - Number(b.Rank))
+        .map((item, idx) => ({ ...item, Rank: idx + 1 }));
+
+      const otherMembersItems = appState.memberTop50.filter(g => g.Member !== targetMember);
+      appState.memberTop50 = [...otherMembersItems, ...memberList];
+
+      saveToLocalStorage();
+      refreshAllViews();
+      closeTop50Modal();
+      showToast(`Removed game from ${targetMember}'s Top 50`, 'info');
+    }
+
+    function openAddMemberModal() {
+      document.getElementById('new-member-name').value = '';
+      document.getElementById('add-member-modal').classList.remove('hidden');
+    }
+
+    function closeAddMemberModal() {
+      document.getElementById('add-member-modal').classList.add('hidden');
+    }
+
+    function confirmAddMember() {
+      const name = document.getElementById('new-member-name').value.trim();
+      const shouldBootstrap = document.getElementById('new-member-bootstrap').checked;
+
+      if (!name) {
+        showToast('Please enter a member name', 'error');
+        return;
+      }
+
+      if (appState.members.some(m => m.MemberName.toLowerCase() === name.toLowerCase())) {
+        showToast(`${name} is already in the group!`, 'error');
+        return;
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      appState.members.push({ MemberName: name, JoinedDate: today });
+
+      if (shouldBootstrap) {
+        importConsensusToMember(name);
+      } else {
+        saveToLocalStorage();
+        refreshAllViews();
+      }
+
+      appState.selectedTop50View = name;
+      renderTop50MemberPills();
+      renderTop50View();
+      closeAddMemberModal();
+      showToast(`Added ${name} to the group!`, 'success');
+    }
+
+    // =========================================================================
+    // TAB 3: HISTORY, LEADERBOARD & TASTE COMPATIBILITY
+    // =========================================================================
+    function parseSessionPlayers(session) {
+      if (Array.isArray(session.players)) return session.players;
+      if (typeof session.PlayersJSON === 'string') {
+        try {
+          return JSON.parse(session.PlayersJSON);
+        } catch (e) {
+          return [];
+        }
+      }
+      return [];
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboard-container');
+      const totalSessionsBadge = document.getElementById('total-sessions-badge');
+
+      totalSessionsBadge.textContent = `${appState.plays.length} Session${appState.plays.length === 1 ? '' : 's'}`;
+
+      const statsMap = {};
+      appState.plays.forEach(session => {
+        const players = parseSessionPlayers(session);
+        players.forEach(p => {
+          const name = (p.name || '').trim();
+          if (!name) return;
+          if (!statsMap[name]) {
+            statsMap[name] = { name, plays: 0, wins: 0, gameWins: {}, gamePlays: {} };
+          }
+          statsMap[name].plays += 1;
+          statsMap[name].gamePlays[session.Game] = (statsMap[name].gamePlays[session.Game] || 0) + 1;
+          if (p.isWinner) {
+            statsMap[name].wins += 1;
+            statsMap[name].gameWins[session.Game] = (statsMap[name].gameWins[session.Game] || 0) + 1;
+          }
+        });
+      });
+
+      const players = Object.values(statsMap).sort((a, b) => {
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        const rateA = a.plays ? a.wins / a.plays : 0;
+        const rateB = b.plays ? b.wins / b.plays : 0;
+        return rateB - rateA;
+      });
+
+      if (players.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Log your first game night to see group standings!</p>`;
+        return;
+      }
+
+      container.innerHTML = players
+        .map((p, idx) => {
+          const winRate = p.plays > 0 ? Math.round((p.wins / p.plays) * 100) : 0;
+          const bestGameEntry = Object.entries(p.gameWins).sort((a, b) => b[1] - a[1])[0]
+            || Object.entries(p.gamePlays).sort((a, b) => b[1] - a[1])[0];
+          const favGame = bestGameEntry ? bestGameEntry[0] : '—';
+
+          const isFirst = idx === 0;
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl border ${isFirst ? 'bg-amber-50/70 border-amber-200' : 'bg-tabletop-sand border-tabletop-border'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl ${isFirst ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-white'} flex items-center justify-center font-display font-extrabold text-xs shrink-0">
+                  ${isFirst ? '<i class="fa-solid fa-crown"></i>' : `#${idx + 1}`}
+                </div>
+                <div class="min-w-0">
+                  <p class="font-display font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                  <p class="text-[11px] text-slate-500 truncate">Best: <span class="font-semibold text-slate-700">${escapeHtml(favGame)}</span></p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 shrink-0 text-right">
+                <div>
+                  <p class="text-xs font-extrabold text-emerald-700">${p.wins}W <span class="text-slate-400 font-normal">/ ${p.plays}P</span></p>
+                  <p class="text-[10px] font-bold text-slate-500">${winRate}% Win</p>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      populateHistoryFilters(players.map(p => p.name));
+    }
+
+    function renderTasteCompatibility() {
+      const container = document.getElementById('taste-match-container');
+      const memberNames = appState.members.map(m => m.MemberName);
+      if (memberNames.length < 2) {
+        container.innerHTML = `<p class="text-xs text-slate-400">Add at least 2 members with Top 50 lists to compare taste compatibility.</p>`;
+        return;
+      }
+
+      const pairs = [];
+      for (let i = 0; i < memberNames.length; i++) {
+        for (let j = i + 1; j < memberNames.length; j++) {
+          const mA = memberNames[i];
+          const mB = memberNames[j];
+          const listA = appState.memberTop50.filter(g => g.Member === mA);
+          const listB = appState.memberTop50.filter(g => g.Member === mB);
+          if (listA.length === 0 || listB.length === 0) continue;
+
+          const mapA = new Map(listA.map(g => [g.Game.toLowerCase(), Number(g.Rank)]));
+          const mapB = new Map(listB.map(g => [g.Game.toLowerCase(), Number(g.Rank)]));
+
+          let sharedCount = 0;
+          let rankClosenessSum = 0;
+          mapA.forEach((rankA, gameKey) => {
+            if (mapB.has(gameKey)) {
+              sharedCount += 1;
+              const diff = Math.abs(rankA - mapB.get(gameKey));
+              rankClosenessSum += Math.max(0, 1 - diff / 25);
+            }
+          });
+
+          const unionSize = new Set([...mapA.keys(), ...mapB.keys()]).size;
+          const jaccard = unionSize > 0 ? sharedCount / unionSize : 0;
+          const rankFactor = sharedCount > 0 ? rankClosenessSum / sharedCount : 0;
+          const matchPct = Math.round((jaccard * 0.65 + rankFactor * 0.35) * 100);
+
+          pairs.push({ mA, mB, sharedCount, matchPct });
+        }
+      }
+
+      pairs.sort((a, b) => b.matchPct - a.matchPct);
+
+      if (pairs.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">Rank games in individual member lists to see compatibility scores.</p>`;
+        return;
+      }
+
+      container.innerHTML = pairs
+        .slice(0, 3)
+        .map((pair, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-tabletop-sand border border-tabletop-border text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full ${idx === 0 ? 'bg-rose-100 text-rose-600' : 'bg-slate-200 text-slate-600'} flex items-center justify-center text-[10px] font-bold">
+                ${idx === 0 ? '<i class="fa-solid fa-heart"></i>' : `#${idx + 1}`}
+              </span>
+              <span class="font-bold text-slate-800">${escapeHtml(pair.mA)} & ${escapeHtml(pair.mB)}</span>
+              <span class="text-[11px] text-slate-500">(${pair.sharedCount} shared)</span>
+            </div>
+            <span class="font-display font-extrabold text-emerald-700">${pair.matchPct}% Match</span>
+          </div>
+        `)
+        .join('');
+    }
+
+    function populateHistoryFilters(playerNames) {
+      const playerSelect = document.getElementById('history-filter-player');
+      const gameSelect = document.getElementById('history-filter-game');
+
+      const currentPlayer = playerSelect.value;
+      const currentGame = gameSelect.value;
+
+      playerSelect.innerHTML = `<option value="ALL">All Players</option>` +
+        playerNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+
+      const uniqueGames = Array.from(new Set(appState.plays.map(p => p.Game))).sort();
+      gameSelect.innerHTML = `<option value="ALL">All Games</option>` +
+        uniqueGames.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+
+      if (playerNames.includes(currentPlayer)) playerSelect.value = currentPlayer;
+      if (uniqueGames.includes(currentGame)) gameSelect.value = currentGame;
+    }
+
+    function renderHistoryFeed() {
+      const container = document.getElementById('history-feed-container');
+      const playerFilter = document.getElementById('history-filter-player').value;
+      const gameFilter = document.getElementById('history-filter-game').value;
+
+      let sessions = [...appState.plays].sort((a, b) => (b.Date || '').localeCompare(a.Date || ''));
+
+      sessions = sessions.filter(s => {
+        const players = parseSessionPlayers(s);
+        const matchesGame = gameFilter === 'ALL' || s.Game === gameFilter;
+        const matchesPlayer = playerFilter === 'ALL' || players.some(p => p.name === playerFilter);
+        return matchesGame && matchesPlayer;
+      });
+
+      if (sessions.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-tabletop-border">
+            <i class="fa-solid fa-scroll text-3xl text-slate-300 mb-2"></i>
+            <p class="text-sm font-bold text-slate-700">No matching game sessions</p>
+            <p class="text-xs text-slate-400 mt-1">Record a game play in Tab 1 or clear your filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = sessions
+        .map(session => {
+          const players = parseSessionPlayers(session).sort((a, b) => Number(a.rank) - Number(b.rank));
+          const isLowest = session.ScoringMode === 'LOWEST';
+          return `
+            <article class="bg-white rounded-2xl p-4 shadow-xs border border-tabletop-border space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h4 class="font-display font-bold text-sm text-slate-900">${escapeHtml(session.Game)}</h4>
+                  <p class="text-[11px] text-slate-400 font-medium flex items-center gap-2 mt-0.5">
+                    <span><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(session.Date)}</span>
+                    ${isLowest ? '<span class="text-amber-600 font-semibold">• Lowest Score Wins</span>' : ''}
+                  </p>
+                </div>
+                <span class="text-[10px] font-mono text-slate-400 bg-tabletop-sand px-2 py-0.5 rounded-md">${escapeHtml(session.PlayID)}</span>
+              </div>
+
+              <div class="space-y-1.5 pt-1">
+                ${players
+                  .map(p => `
+                    <div class="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs ${p.isWinner ? 'bg-emerald-50 border border-emerald-200 font-bold text-emerald-950' : 'bg-tabletop-sand text-slate-700'}">
+                      <div class="flex items-center gap-2">
+                        ${p.isWinner
+                          ? '<i class="fa-solid fa-crown text-amber-500"></i>'
+                          : `<span class="text-[11px] font-bold text-slate-400 w-4">#${p.rank}</span>`}
+                        <span>${escapeHtml(p.name)}</span>
+                      </div>
+                      <span class="font-display font-extrabold">${p.score} pts</span>
+                    </div>
+                  `)
+                  .join('')}
+              </div>
+
+              ${session.Notes
+                ? `<p class="text-[11px] italic text-slate-500 bg-stone-50 px-3 py-1.5 rounded-lg border border-stone-100">"${escapeHtml(session.Notes)}"</p>`
+                : ''}
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // TAB 4: GOOGLE SHEETS 2-WAY SYNC & APPS SCRIPT BRIDGE
+    // =========================================================================
+    function updateSyncUI() {
+      const demoToggle = document.getElementById('demo-mode-toggle');
+      const urlInput = document.getElementById('sheets-webapp-url');
+      const statusPill = document.getElementById('sync-status-pill');
+      const headerDot = document.getElementById('header-sync-dot');
+      const headerLabel = document.getElementById('header-sync-label');
+      const lastSyncedEl = document.getElementById('last-synced-timestamp');
+
+      demoToggle.checked = appState.config.demoMode;
+      urlInput.value = appState.config.webAppUrl || '';
+
+      if (appState.config.demoMode || !appState.config.webAppUrl) {
+        statusPill.textContent = 'Demo / Local Mode';
+        statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        headerDot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+        headerLabel.textContent = 'Local Demo Mode';
+      } else {
+        statusPill.textContent = 'Connected to Sheet';
+        statusPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+        headerLabel.textContent = 'Google Sheets Live';
+      }
+
+      if (appState.config.lastSynced) {
+        lastSyncedEl.textContent = `Last synced: ${appState.config.lastSynced}`;
+      }
+    }
+
+    function toggleDemoMode() {
+      const isChecked = document.getElementById('demo-mode-toggle').checked;
+      if (!isChecked && !document.getElementById('sheets-webapp-url').value.trim()) {
+        document.getElementById('demo-mode-toggle').checked = true;
+        showToast('Paste and save your Apps Script Web App URL first!', 'error');
+        return;
+      }
+      appState.config.demoMode = isChecked;
+      saveToLocalStorage();
+      updateSyncUI();
+      showToast(isChecked ? 'Switched to Local Demo Mode' : 'Live Google Sheets Sync Enabled!', 'info');
+    }
+
+    function saveSheetUrl() {
+      const url = document.getElementById('sheets-webapp-url').value.trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('Please enter a valid Google Apps Script Web App URL', 'error');
+        return;
+      }
+      appState.config.webAppUrl = url;
+      appState.config.demoMode = false;
+      saveToLocalStorage();
+      updateSyncUI();
+      showToast('Google Sheet URL saved! Live sync active.', 'success');
+    }
+
+    async function handleQuickSync() {
+      if (appState.config.demoMode || !appState.config.webAppUrl) {
+        switchTab('sync');
+        showToast('Configure your Google Sheet URL to enable live cloud sync', 'info');
+        return;
+      }
+      await pullFromGoogleSheet();
+    }
+
+    function setSyncSpinning(isSpinning) {
+      const icon = document.getElementById('header-sync-icon');
+      if (isSpinning) icon.classList.add('fa-spin');
+      else icon.classList.remove('fa-spin');
+    }
+
+    async function pullFromGoogleSheet(silent = false) {
+      if (appState.config.demoMode || !appState.config.webAppUrl) {
+        if (!silent) showToast('Turn off Demo Mode and save a Web App URL first', 'error');
+        return;
+      }
+
+      setSyncSpinning(true);
+      try {
+        const res = await fetch(appState.config.webAppUrl, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.status === 'ok') {
+          if (Array.isArray(data.plays) && data.plays.length > 0) {
+            appState.plays = data.plays;
+          }
+          if (Array.isArray(data.memberTop50) && data.memberTop50.length > 0) {
+            appState.memberTop50 = data.memberTop50.map(item => ({
+              ...item,
+              Rank: Number(item.Rank),
+              PersonalRating: Number(item.PersonalRating || 8.0)
+            }));
+          }
+          if (Array.isArray(data.members) && data.members.length > 0) {
+            appState.members = data.members;
+          }
+          appState.config.lastSynced = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          saveToLocalStorage();
+          refreshAllViews();
+          updateSyncUI();
+          if (!silent) showToast('Pulled latest Plays, Members & Top 50 lists!', 'success');
+        } else {
+          throw new Error('Unexpected response format from Apps Script');
+        }
+      } catch (err) {
+        console.error('Pull failed:', err);
+        if (!silent) showToast('Sync pull failed. Check Web App permissions ("Anyone").', 'error');
+      } finally {
+        setSyncSpinning(false);
+      }
+    }
+
+    async function pushAppendPlayToSheet(newSession) {
+      setSyncSpinning(true);
+      try {
+        const res = await fetch(appState.config.webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'appendPlay',
+            session: newSession
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          appState.config.lastSynced = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          saveToLocalStorage();
+          updateSyncUI();
+          showToast('Saved locally & pushed session to Google Sheet!', 'success');
+        } else {
+          throw new Error('Write error');
+        }
+      } catch (err) {
+        console.error('Append push failed:', err);
+        showToast('Saved locally, but Google Sheet push failed.', 'error');
+      } finally {
+        setSyncSpinning(false);
+      }
+    }
+
+    async function pushAllToGoogleSheet() {
+      if (appState.config.demoMode || !appState.config.webAppUrl) {
+        showToast('Turn off Demo Mode and save a Web App URL first', 'error');
+        return;
+      }
+
+      setSyncSpinning(true);
+      try {
+        const res = await fetch(appState.config.webAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'syncAll',
+            plays: appState.plays,
+            memberTop50: appState.memberTop50,
+            members: appState.members
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'ok') {
+          appState.config.lastSynced = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          saveToLocalStorage();
+          updateSyncUI();
+          showToast('All Plays, Members & Top 50 lists pushed to Sheet!', 'success');
+        } else {
+          throw new Error('Sync all error');
+        }
+      } catch (err) {
+        console.error('Push all failed:', err);
+        showToast('Could not push to Google Sheet. Verify Web App URL.', 'error');
+      } finally {
+        setSyncSpinning(false);
+      }
+    }
+
+    function toggleScriptAccordion() {
+      const body = document.getElementById('script-accordion-body');
+      const chevron = document.getElementById('script-accordion-chevron');
+      body.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    function copyAppsScriptCode() {
+      const codeText = document.getElementById('apps-script-code-block').innerText;
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Google Apps Script code copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Failed to copy code. Select and copy manually.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyShareableGroupLink() {
+      const activeUrl = (appState.config.webAppUrl || document.getElementById('sheets-webapp-url').value || DEFAULT_SCRIPT_URL || '').trim();
+      const shareUrl = new URL(window.location.href);
+      if (activeUrl && activeUrl.startsWith('https://script.google.com/')) {
+        shareUrl.searchParams.set('db', activeUrl);
+      }
+      const finalLink = shareUrl.toString();
+
+      const textarea = document.createElement('textarea');
+      textarea.value = finalLink;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        if (activeUrl && activeUrl.startsWith('https://script.google.com/')) {
+          showToast('Pre-configured group link copied! Share it with your group.', 'success');
+        } else {
+          showToast('App link copied (save a Sheet URL first to auto-connect others).', 'info');
+        }
+      } catch (err) {
+        showToast('Failed to copy link. Copy the address bar manually.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
